@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SplitKaro — Expense Splitter & Debt Simplification</title>
+<meta name="description" content="Split group expenses paise-perfectly, simplify debts to the fewest payments, and settle over UPI.">
+<style>
+  :root{
+    --bg:#07090f; --panel:rgba(255,255,255,.045); --panel2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.09); --text:#f2f4fa; --muted:#98a2b8; --faint:#646e85;
+    --accent:#7c6cff; --accent2:#22d3a5; --amber:#ffb454; --red:#ff6b7a; --green:#34e0a1;
+    --radius:18px; --shadow:0 24px 60px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;background:
+    radial-gradient(700px 420px at 12% -5%,rgba(124,108,255,.28),transparent 60%),
+    radial-gradient(700px 420px at 95% 0%,rgba(34,211,165,.18),transparent 60%),
+    radial-gradient(600px 500px at 50% 115%,rgba(255,180,84,.10),transparent 60%)}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px;position:relative}
+  header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .logo{display:flex;align-items:center;gap:14px}
+  .mark{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 12px 30px rgba(124,108,255,.4)}
+  h1{font-size:clamp(28px,4.5vw,42px);letter-spacing:-.02em;line-height:1}
+  h1 .grad{background:linear-gradient(90deg,#a99bff,#3ee6b8);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin-top:6px;font-size:14.5px;max-width:560px}
+  .head-actions{display:flex;gap:10px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 18px;font-weight:650;font-size:14px;transition:.15s}
+  button:active{transform:scale(.97)}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),#5a4be0);color:#fff;box-shadow:0 10px 26px rgba(124,108,255,.35)}
+  .btn-primary:hover{filter:brightness(1.12)}
+  .btn-ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-green{background:linear-gradient(135deg,#12b981,#0a9d8f);color:#fff}
+  .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
+  .btn-danger{background:rgba(255,107,122,.12);color:var(--red);border:1px solid rgba(255,107,122,.25)}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;backdrop-filter:blur(14px)}
+  .stat .label{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--faint);font-weight:700}
+  .stat .value{font-size:30px;font-weight:800;letter-spacing:-.02em;margin-top:6px}
+  .stat .hint{color:var(--muted);font-size:13px;margin-top:3px}
+  .grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;backdrop-filter:blur(14px);box-shadow:var(--shadow);margin-bottom:16px}
+  .card h2{font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+  .card .desc{color:var(--muted);font-size:13.5px;margin:5px 0 16px;line-height:1.5}
+  label{display:block;font-size:12.5px;font-weight:650;color:var(--muted);margin:14px 0 6px}
+  input,select{width:100%;background:rgba(0,0,0,.32);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;outline:none;transition:.15s}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,108,255,.22)}
+  select option{background:#141826}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:rgba(0,0,0,.32);border:1px solid var(--line);padding:5px;border-radius:13px}
+  .seg button{background:transparent;color:var(--muted);padding:10px;border-radius:9px}
+  .seg button.on{background:linear-gradient(135deg,var(--accent),#5a4be0);color:#fff}
+  .participants{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .part{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:13px;padding:10px 13px}
+  .part input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none;cursor:pointer}
+  .part .pname{flex:1;font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .part .share-input{width:76px;padding:8px 10px;text-align:center}
+  .part .owed{color:var(--muted);font-size:13px;min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+  .avatar{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;flex:none}
+  .member{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line)}
+  .member:last-child{border-bottom:0}
+  .member .info{flex:1;min-width:0}
+  .member .name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .member .upi{color:var(--faint);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bal{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+  .bal.pos{color:var(--green)} .bal.neg{color:var(--red)} .bal.zero{color:var(--faint)}
+  .bal small{display:block;font-weight:550;color:var(--faint);font-size:11.5px}
+  .icon-btn{background:transparent;color:var(--faint);padding:7px 9px;border-radius:9px;font-size:15px}
+  .icon-btn:hover{color:var(--red);background:rgba(255,107,122,.1)}
+  .pay{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(124,108,255,.13),rgba(34,211,165,.09));border:1px solid rgba(124,108,255,.3);border-radius:15px;padding:15px 16px;margin-bottom:11px;flex-wrap:wrap}
+  .pay .flow{flex:1;min-width:190px;font-size:15px;line-height:1.45}
+  .pay .amt{font-size:20px;font-weight:850;font-variant-numeric:tabular-nums}
+  .pay .actions{display:flex;gap:8px;flex-wrap:wrap}
+  a.btn-upi{text-decoration:none;display:inline-block;background:linear-gradient(135deg,#12b981,#0a9d8f);color:#fff;border-radius:10px;padding:9px 15px;font-weight:700;font-size:13.5px}
+  .expense{display:flex;gap:13px;align-items:center;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .expense:last-child{border-bottom:0}
+  .expense .cat{width:42px;height:42px;border-radius:13px;background:var(--panel2);display:grid;place-items:center;font-size:19px;flex:none}
+  .expense .info{flex:1;min-width:0}
+  .expense .title{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .expense .meta{color:var(--faint);font-size:12.5px;margin-top:2px;line-height:1.45}
+  .expense .amount{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+  .expense .amount small{display:block;color:var(--faint);font-weight:550;font-size:11.5px}
+  .empty{text-align:center;color:var(--faint);padding:30px 14px;font-size:14.5px;line-height:1.6}
+  .empty .big{font-size:36px;display:block;margin-bottom:8px}
+  .settled-banner{background:rgba(52,224,161,.1);border:1px solid rgba(52,224,161,.35);color:#7df0c6;border-radius:14px;padding:16px;text-align:center;font-weight:650}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{color:var(--faint);text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;padding:9px 8px;border-bottom:1px solid var(--line)}
+  td{padding:10px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right}
+  .monthbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+  .monthbar input[type=month]{width:auto;flex:1;min-width:170px;color-scheme:dark}
+  input[type=date]{color-scheme:dark}
+  .note{font-size:12.5px;color:var(--faint);line-height:1.6;margin-top:12px}
+  .note code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px;font-size:11.5px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#1b2033;border:1px solid var(--line);color:var(--text);padding:13px 20px;border-radius:14px;font-weight:600;font-size:14px;box-shadow:var(--shadow);transition:.3s;z-index:50;max-width:92vw;text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+  footer{color:var(--faint);font-size:13px;text-align:center;margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="mark">₹</div>
+      <div>
+        <h1>Split<span class="grad">Karo</span></h1>
+        <p class="sub">Group expenses, split paise-perfectly. Debts simplified to the fewest payments, settled over UPI.</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button class="btn-ghost" id="demoBtn">Load demo</button>
+      <button class="btn-ghost" id="clearBtn">Clear all</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="stat"><div class="label">Total spent</div><div class="value" id="statTotal">₹0</div><div class="hint" id="statExpenses">0 expenses</div></div>
+    <div class="stat"><div class="label">Members</div><div class="value" id="statMembers">0</div><div class="hint" id="statGroup">—</div></div>
+    <div class="stat"><div class="label">Still to settle</div><div class="value" id="statUnsettled">₹0</div><div class="hint">across the whole group</div></div>
+    <div class="stat"><div class="label">Payments needed</div><div class="value" id="statPayments">0</div><div class="hint">after greedy simplification</div></div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <!-- Add expense -->
+      <section class="card">
+        <h2>➕ Add expense</h2>
+        <p class="desc">Amounts are stored as integer <b>paise</b> — no floating-point drift, and every split adds up to the exact paisa.</p>
+        <label for="expTitle">What was it for?</label>
+        <input id="expTitle" placeholder="e.g. Dinner at hostel mess" maxlength="80">
+        <div class="row">
+          <div><label for="expAmount">Amount (₹)</label><input id="expAmount" inputmode="decimal" placeholder="e.g. 1250.50"></div>
+          <div><label for="expPaidBy">Paid by</label><select id="expPaidBy"></select></div>
+        </div>
+        <div class="row">
+          <div><label for="expDate">Date</label><input id="expDate" type="date"></div>
+          <div><label for="expCategory">Category</label>
+            <select id="expCategory">
+              <option>Food</option><option>Travel</option><option>Stay</option><option>Groceries</option>
+              <option>Entertainment</option><option>Shopping</option><option>Bills</option><option>Other</option>
+            </select></div>
+        </div>
+        <label>Split type</label>
+        <div class="seg" id="splitSeg">
+          <button type="button" data-mode="equal" class="on">Equal split</button>
+          <button type="button" data-mode="shares">By shares</button>
+        </div>
+        <label>Split between <span style="color:var(--faint);font-weight:500" id="shareHint"></span></label>
+        <div class="participants" id="participants"></div>
+        <div style="margin-top:18px"><button class="btn-primary" id="addExpenseBtn" style="width:100%;padding:14px">Add expense</button></div>
+      </section>
+
+      <!-- Expenses -->
+      <section class="card">
+        <h2>🧾 Expenses</h2>
+        <p class="desc">Newest first. Deleting an expense recalculates every balance instantly.</p>
+        <div id="expenseList"></div>
+      </section>
+
+      <!-- Monthly summary -->
+      <section class="card">
+        <h2>📊 Monthly summary</h2>
+        <p class="desc">Who paid and who owed in a month — export it as CSV for records or a spreadsheet.</p>
+        <div class="monthbar">
+          <input type="month" id="monthPicker">
+          <button class="btn-primary btn-sm" id="csvBtn" style="padding:12px 18px">⬇ Export CSV</button>
+        </div>
+        <div id="monthlySummary"></div>
+      </section>
+    </div>
+
+    <div>
+      <!-- Members -->
+      <section class="card">
+        <h2>👥 <span id="groupTitle">Group</span></h2>
+        <p class="desc">Add everyone's UPI ID so “Pay via UPI” opens their payment app with the amount pre-filled.</p>
+        <label for="groupName">Group name</label>
+        <input id="groupName" maxlength="50" placeholder="e.g. Hostel Gang">
+        <div class="row">
+          <div><label for="memberName">Member name</label><input id="memberName" maxlength="40" placeholder="e.g. Aarav"></div>
+          <div><label for="memberUpi">UPI ID (optional)</label><input id="memberUpi" maxlength="60" placeholder="name@okhdfcbank"></div>
+        </div>
+        <div style="margin-top:14px"><button class="btn-ghost" id="addMemberBtn" style="width:100%">Add member</button></div>
+        <div id="memberList" style="margin-top:14px"></div>
+      </section>
+
+      <!-- Balances -->
+      <section class="card">
+        <h2>⚖️ Balances</h2>
+        <p class="desc">Positive = gets money back. Negative = owes the group. Balances always sum to exactly ₹0.00.</p>
+        <div id="balanceList"></div>
+      </section>
+
+      <!-- Simplified payments -->
+      <section class="card">
+        <h2>✨ Simplified payments</h2>
+        <p class="desc">Greedy matching of biggest debtor ↔ biggest creditor. For <i>n</i> people with non-zero balances this needs at most <b>n − 1</b> payments.</p>
+        <div id="paymentList"></div>
+        <p class="note">UPI links use the standard <code>upi://pay?pa=…&amp;pn=…&amp;am=…&amp;cu=INR</code> deep link. “Mark settled” records the payment and updates balances — undo it anytime from the settlements list.</p>
+      </section>
+
+      <!-- Settlements -->
+      <section class="card">
+        <h2>✅ Settlements</h2>
+        <p class="desc">Payments already made between members.</p>
+        <div id="settlementList"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer>SplitKaro · Money handled in integer paise · Data saved locally in your browser (localStorage) · No account, no server</footer>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ Money: integer paise only ============
+   Rupees never touch a float. "1250.50" -> 125050 paise by string parsing. */
+function rupeesToPaise(str){
+  const s = String(str).trim().replace(/,/g,"");
+  const m = s.match(/^(\d+)(?:\.(\d{1,2}))?$/);
+  if(!m) return null;
+  const paise = parseInt(m[1],10)*100 + parseInt((m[2]||"").padEnd(2,"0")||"0",10);
+  return paise > 0 ? paise : null;
+}
+function fmt(paise){ // integer paise -> ₹ string, exact
+  const neg = paise < 0, a = Math.abs(paise);
+  const rupees = Math.floor(a/100), p = a % 100;
+  const grouped = rupees.toLocaleString("en-IN");
+  return (neg?"−":"") + "₹" + grouped + (p ? "." + String(p).padStart(2,"0") : "");
+}
+function fmtExact(paise){ // always 2 decimals (UPI / CSV)
+  const neg = paise < 0, a = Math.abs(paise);
+  return (neg?"-":"") + Math.floor(a/100) + "." + String(a%100).padStart(2,"0");
+}
+
+/* ============ Splitting with exact remainder handling ============
+   Equal: floor share each; leftover paise (amount % n) go 1 each to the
+   first participants — deterministic, sum is always the full amount.
+   Shares: largest-remainder method — floor each weighted share, then hand
+   the leftover paise to the largest fractional remainders. */
+function splitEqual(amountPaise, ids){
+  const n = ids.length, base = Math.floor(amountPaise/n), rem = amountPaise - base*n;
+  const out = {};
+  ids.forEach((id,i)=> out[id] = base + (i < rem ? 1 : 0));
+  return out;
+}
+function splitByShares(amountPaise, entries){ // entries: [{id, shares}]
+  const totalShares = entries.reduce((s,e)=>s+e.shares,0);
+  const rows = entries.map(e=>{
+    const num = amountPaise * e.shares;            // integer numerator
+    return {id:e.id, floor:Math.floor(num/totalShares), rem:num % totalShares};
+  });
+  let leftover = amountPaise - rows.reduce((s,r)=>s+r.floor,0);
+  rows.slice().sort((a,b)=> b.rem - a.rem).forEach(r=>{ if(leftover>0){ r.floor++; leftover--; } });
+  const out = {}; rows.forEach(r=> out[r.id]=r.floor);
+  return out;
+}
+
+/* ============ Greedy debt simplification ============
+   Repeatedly match the largest debtor with the largest creditor and settle
+   min(|debt|, credit). Each payment zeroes at least one person, so n people
+   with non-zero balances settle in at most n-1 payments. */
+function simplifyDebts(balances){ // balances: {id: paise}
+  const debtors   = Object.entries(balances).filter(([,v])=>v<0).map(([id,v])=>({id,amt:-v})).sort((a,b)=>b.amt-a.amt);
+  const creditors = Object.entries(balances).filter(([,v])=>v>0).map(([id,v])=>({id,amt:v})).sort((a,b)=>b.amt-a.amt);
+  const payments = []; let i=0, j=0;
+  while(i<debtors.length && j<creditors.length){
+    const pay = Math.min(debtors[i].amt, creditors[j].amt);
+    if(pay>0) payments.push({from:debtors[i].id, to:creditors[j].id, amountPaise:pay});
+    debtors[i].amt -= pay; creditors[j].amt -= pay;
+    if(debtors[i].amt===0) i++;
+    if(creditors[j].amt===0) j++;
+  }
+  return payments;
+}
+
+/* ============ State (localStorage) ============ */
+const KEY = "splitkaro-v1";
+let state = load() || seedDemo();
+let splitMode = "equal";
+
+function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && Array.isArray(s.members) && Array.isArray(s.expenses) && Array.isArray(s.settlements)) return s;
+  }catch(e){}
+  return null;
+}
+function seedDemo(){
+  const m = n => ({id:uid()+n, name:n, upi:""});
+  const members = [m("Vansh"), m("Aarav"), m("Priya"), m("Kabir")];
+  const [v,a,p,k] = members.map(x=>x.id);
+  const today = new Date(), iso = d => d.toISOString().slice(0,10);
+  const daysAgo = n => { const d=new Date(today); d.setDate(d.getDate()-n); return iso(d); };
+  const exp = (title,paise,paidBy,ids,cat,days,shares) => ({
+    id:uid(), title, amountPaise:paise, paidBy, category:cat, date:daysAgo(days),
+    splitType: shares ? "shares" : "equal",
+    splits: shares ? splitByShares(paise, ids.map((id,i)=>({id,shares:shares[i]}))) : splitEqual(paise, ids)
+  });
+  return {
+    groupName:"Hostel Gang",
+    members,
+    expenses:[
+      exp("Dinner — biryani night", 184000, v, [v,a,p,k], "Food", 1),
+      exp("Cab to railway station", 64050, a, [v,a,k], "Travel", 2),
+      exp("Movie tickets (Priya ×2 seats)", 120000, p, [v,a,p,k], "Entertainment", 4, [1,1,2,1]),
+      exp("Groceries — snacks & coffee", 97525, k, [v,a,p,k], "Groceries", 6),
+    ],
+    settlements:[]
+  };
+}
+
+/* ============ Derived data ============ */
+const memberById = id => state.members.find(m=>m.id===id);
+const nameOf = id => (memberById(id)||{}).name || "Removed member";
+
+function computeBalances(){
+  const bal = {}; state.members.forEach(m=> bal[m.id]=0);
+  for(const e of state.expenses){
+    if(bal[e.paidBy]!==undefined) bal[e.paidBy] += e.amountPaise;
+    for(const [id,owed] of Object.entries(e.splits)) if(bal[id]!==undefined) bal[id] -= owed;
+  }
+  for(const s of state.settlements){
+    if(bal[s.from]!==undefined) bal[s.from] += s.amountPaise; // payer's debt shrinks
+    if(bal[s.to]!==undefined)   bal[s.to]   -= s.amountPaise; // receiver is owed less
+  }
+  return bal;
+}
+
+/* ============ Helpers ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#7c6cff","#12b981","#f59e0b","#ec4899","#38bdf8","#f97316","#a3e635","#e879f9"];
+const colorOf = id => COLORS[Math.max(0,state.members.findIndex(m=>m.id===id)) % COLORS.length];
+const initials = name => name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase() || "?";
+const CAT_ICON = {Food:"🍔",Travel:"🚕",Stay:"🏨",Groceries:"🛒",Entertainment:"🎬",Shopping:"🛍️",Bills:"🧾",Other:"📦"};
+let toastTimer;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),2800); }
+function avatar(id){ return `<div class="avatar" style="background:${colorOf(id)}">${esc(initials(nameOf(id)))}</div>`; }
+function upiLink(fromId, toId, amountPaise){
+  const payee = memberById(toId);
+  if(!payee || !payee.upi) return null;
+  const params = new URLSearchParams({
+    pa: payee.upi, pn: payee.name, am: fmtExact(amountPaise), cu: "INR",
+    tn: `SplitKaro settlement from ${nameOf(fromId)}`
+  });
+  return "upi://pay?" + params.toString();
+}
+
+/* ============ Render ============ */
+function render(){
+  save();
+  const balances = computeBalances();
+  const payments = simplifyDebts(balances);
+  const totalSpent = state.expenses.reduce((s,e)=>s+e.amountPaise,0);
+  const unsettled = Object.values(balances).filter(v=>v>0).reduce((s,v)=>s+v,0);
+
+  $("statTotal").textContent = fmt(totalSpent);
+  $("statExpenses").textContent = state.expenses.length + (state.expenses.length===1?" expense":" expenses");
+  $("statMembers").textContent = state.members.length;
+  $("statGroup").textContent = state.groupName || "My group";
+  $("statUnsettled").textContent = fmt(unsettled);
+  $("statPayments").textContent = payments.length;
+  $("groupTitle").textContent = state.groupName || "Group";
+  if(document.activeElement !== $("groupName")) $("groupName").value = state.groupName || "";
+
+  // Paid-by select (keep selection)
+  const prevPaid = $("expPaidBy").value;
+  $("expPaidBy").innerHTML = state.members.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join("");
+  if(state.members.some(m=>m.id===prevPaid)) $("expPaidBy").value = prevPaid;
+
+  renderParticipants();
+  renderMembers(balances);
+  renderBalances(balances);
+  renderPayments(payments);
+  renderExpenses();
+  renderSettlements();
+  renderMonthly();
+}
+
+function renderParticipants(){
+  const prev = {};
+  document.querySelectorAll("#participants .part").forEach(row=>{
+    prev[row.dataset.id] = {
+      checked: row.querySelector("input[type=checkbox]").checked,
+      shares: row.querySelector(".share-input")?.value
+    };
+  });
+  const amount = rupeesToPaise($("expAmount").value) || 0;
+  const selected = state.members.filter(m => prev[m.id] ? prev[m.id].checked : true);
+  let preview = {};
+  if(amount > 0 && selected.length){
+    preview = splitMode === "equal"
+      ? splitEqual(amount, selected.map(m=>m.id))
+      : splitByShares(amount, selected.map(m=>({id:m.id, shares:Math.max(1,parseInt(prev[m.id]?.shares)||1)})));
+  }
+  $("shareHint").textContent = splitMode==="shares" ? "— set each person's shares (e.g. 2 = double)" : "";
+  $("participants").innerHTML = state.members.length ? state.members.map(m=>{
+    const p = prev[m.id] || {checked:true, shares:1};
+    return `<div class="part" data-id="${m.id}">
+      <input type="checkbox" ${p.checked?"checked":""} aria-label="Include ${esc(m.name)}">
+      ${avatar(m.id)}<span class="pname">${esc(m.name)}</span>
+      ${splitMode==="shares" ? `<input class="share-input" type="number" min="1" max="99" value="${esc(p.shares||1)}" aria-label="Shares for ${esc(m.name)}">` : ""}
+      <span class="owed">${p.checked && preview[m.id]!==undefined ? fmt(preview[m.id]) : ""}</span>
+    </div>`;
+  }).join("") : `<div class="empty">Add members first 👉</div>`;
+  document.querySelectorAll("#participants input").forEach(el=> el.addEventListener("input", renderParticipants));
+}
+
+function renderMembers(balances){
+  $("memberList").innerHTML = state.members.length ? state.members.map(m=>`
+    <div class="member">${avatar(m.id)}
+      <div class="info"><div class="name">${esc(m.name)}</div>
+      <div class="upi">${m.upi ? esc(m.upi) : "No UPI ID — add one for pay links"}</div></div>
+      <button class="icon-btn" data-remove="${m.id}" title="Remove member" aria-label="Remove ${esc(m.name)}">✕</button>
+    </div>`).join("") : `<div class="empty"><span class="big">👥</span>No members yet. Add your group above.</div>`;
+  document.querySelectorAll("[data-remove]").forEach(b=> b.onclick = ()=>{
+    const id = b.dataset.remove;
+    const involved = state.expenses.some(e=> e.paidBy===id || id in e.splits)
+                  || state.settlements.some(s=> s.from===id || s.to===id);
+    if(involved && balances[id] !== 0) return toast(`${nameOf(id)} still has a balance of ${fmt(balances[id])} — settle up first.`);
+    if(involved && !confirm(`${nameOf(id)} appears in past expenses. Remove them anyway? Their history stays in totals.`)) return;
+    state.members = state.members.filter(m=>m.id!==id);
+    toast(`${nameOf(id)} removed`); render();
+  });
+}
+
+function renderBalances(balances){
+  const rows = state.members.slice().sort((a,b)=> balances[b.id]-balances[a.id]);
+  $("balanceList").innerHTML = rows.length ? rows.map(m=>{
+    const v = balances[m.id];
+    const cls = v>0?"pos":v<0?"neg":"zero";
+    const label = v>0?"gets back":v<0?"owes":"settled up";
+    return `<div class="member">${avatar(m.id)}
+      <div class="info"><div class="name">${esc(m.name)}</div></div>
+      <div class="bal ${cls}">${v===0?"₹0":fmt(v)}<small>${label}</small></div></div>`;
+  }).join("") : `<div class="empty">Balances appear once members join.</div>`;
+}
+
+function renderPayments(payments){
+  if(!state.members.length){ $("paymentList").innerHTML = `<div class="empty">Add members to see who pays whom.</div>`; return; }
+  if(!payments.length){ $("paymentList").innerHTML = `<div class="settled-banner">🎉 All settled up — nobody owes anything!</div>`; return; }
+  $("paymentList").innerHTML = payments.map((p,i)=>{
+    const link = upiLink(p.from, p.to, p.amountPaise);
+    return `<div class="pay">
+      <div class="flow"><b>${esc(nameOf(p.from))}</b> → <b>${esc(nameOf(p.to))}</b><br>
+      <span class="amt">${fmt(p.amountPaise)}</span></div>
+      <div class="actions">
+        ${link ? `<a class="btn-upi" href="${esc(link)}">Pay via UPI</a>
+                  <button class="btn-ghost btn-sm" data-copy="${i}">Copy link</button>`
+               : `<button class="btn-ghost btn-sm" data-noupi="${p.to}">Add ${esc(nameOf(p.to))}'s UPI ID</button>`}
+        <button class="btn-primary btn-sm" data-settle="${i}">Mark settled</button>
+      </div></div>`;
+  }).join("");
+  document.querySelectorAll("[data-settle]").forEach(b=> b.onclick = ()=>{
+    const p = payments[+b.dataset.settle];
+    state.settlements.unshift({id:uid(), from:p.from, to:p.to, amountPaise:p.amountPaise,
+      date:new Date().toISOString().slice(0,10)});
+    toast(`✅ ${nameOf(p.from)} → ${nameOf(p.to)} ${fmt(p.amountPaise)} marked settled`);
+    render();
+  });
+  document.querySelectorAll("[data-copy]").forEach(b=> b.onclick = async ()=>{
+    const p = payments[+b.dataset.copy];
+    try{ await navigator.clipboard.writeText(upiLink(p.from,p.to,p.amountPaise)); toast("UPI link copied 📋"); }
+    catch(e){ toast("Copy failed — long-press the Pay button instead."); }
+  });
+  document.querySelectorAll("[data-noupi]").forEach(b=> b.onclick = ()=>{
+    const m = memberById(b.dataset.noupi);
+    const upi = prompt(`UPI ID for ${m.name} (e.g. name@okaxis):`, m.upi||"");
+    if(upi === null) return;
+    if(upi.trim() && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi.trim())) return toast("That doesn't look like a valid UPI ID.");
+    m.upi = upi.trim(); render();
+  });
+}
+
+function renderExpenses(){
+  const list = state.expenses.slice().sort((a,b)=> b.date.localeCompare(a.date));
+  $("expenseList").innerHTML = list.length ? list.map(e=>{
+    const people = Object.keys(e.splits).map(nameOf).join(", ");
+    return `<div class="expense">
+      <div class="cat">${CAT_ICON[e.category]||"📦"}</div>
+      <div class="info"><div class="title">${esc(e.title)}</div>
+      <div class="meta">${esc(nameOf(e.paidBy))} paid · ${esc(e.date)} · ${e.splitType==="shares"?"by shares":"equal"} split: ${esc(people)}</div></div>
+      <div class="amount">${fmt(e.amountPaise)}<small>${esc(e.category)}</small></div>
+      <button class="icon-btn" data-del-exp="${e.id}" title="Delete expense" aria-label="Delete ${esc(e.title)}">🗑</button>
+    </div>`;
+  }).join("") : `<div class="empty"><span class="big">🧾</span>No expenses yet. Add your first one above.</div>`;
+  document.querySelectorAll("[data-del-exp]").forEach(b=> b.onclick = ()=>{
+    state.expenses = state.expenses.filter(e=>e.id!==b.dataset.delExp);
+    toast("Expense deleted"); render();
+  });
+}
+
+function renderSettlements(){
+  $("settlementList").innerHTML = state.settlements.length ? state.settlements.map(s=>`
+    <div class="expense"><div class="cat">✅</div>
+      <div class="info"><div class="title">${esc(nameOf(s.from))} → ${esc(nameOf(s.to))}</div>
+      <div class="meta">${esc(s.date)}</div></div>
+      <div class="amount">${fmt(s.amountPaise)}</div>
+      <button class="icon-btn" data-undo="${s.id}" title="Undo settlement" aria-label="Undo settlement">↩</button>
+    </div>`).join("") : `<div class="empty">No settlements yet — mark a payment settled and it lands here.</div>`;
+  document.querySelectorAll("[data-undo]").forEach(b=> b.onclick = ()=>{
+    state.settlements = state.settlements.filter(s=>s.id!==b.dataset.undo);
+    toast("Settlement undone"); render();
+  });
+}
+
+/* ============ Monthly summary + CSV ============ */
+function monthData(month){ // month = "YYYY-MM"
+  const expenses = state.expenses.filter(e=> e.date.startsWith(month));
+  const perMember = {}; state.members.forEach(m=> perMember[m.id]={paid:0, owed:0});
+  const perCategory = {};
+  for(const e of expenses){
+    if(perMember[e.paidBy]) perMember[e.paidBy].paid += e.amountPaise;
+    for(const [id,owed] of Object.entries(e.splits)) if(perMember[id]) perMember[id].owed += owed;
+    perCategory[e.category] = (perCategory[e.category]||0) + e.amountPaise;
+  }
+  return {expenses, perMember, perCategory,
+          total: expenses.reduce((s,e)=>s+e.amountPaise,0)};
+}
+function renderMonthly(){
+  const month = $("monthPicker").value || new Date().toISOString().slice(0,7);
+  const {expenses, perMember, perCategory, total} = monthData(month);
+  if(!expenses.length){
+    $("monthlySummary").innerHTML = `<div class="empty">No expenses in ${esc(month)}.</div>`; return;
+  }
+  const memberRows = state.members.map(m=>{
+    const d = perMember[m.id], net = d.paid - d.owed;
+    return `<tr><td>${esc(m.name)}</td><td class="num">${fmt(d.paid)}</td>
+      <td class="num">${fmt(d.owed)}</td>
+      <td class="num" style="color:${net>0?"var(--green)":net<0?"var(--red)":"var(--faint)"};font-weight:700">${fmt(net)}</td></tr>`;
+  }).join("");
+  const catRows = Object.entries(perCategory).sort((a,b)=>b[1]-a[1])
+    .map(([c,v])=>`<tr><td>${CAT_ICON[c]||"📦"} ${esc(c)}</td><td class="num">${fmt(v)}</td>
+      <td class="num">${total?Math.round(v/total*100):0}%</td></tr>`).join("");
+  $("monthlySummary").innerHTML = `
+    <p class="desc" style="margin-bottom:6px"><b style="color:var(--text)">${fmt(total)}</b> across ${expenses.length} expense${expenses.length===1?"":"s"} in ${esc(month)}</p>
+    <table><thead><tr><th>Member</th><th class="num">Paid</th><th class="num">Owed share</th><th class="num">Net</th></tr></thead>
+    <tbody>${memberRows}</tbody></table>
+    <table style="margin-top:14px"><thead><tr><th>Category</th><th class="num">Spent</th><th class="num">Share</th></tr></thead>
+    <tbody>${catRows}</tbody></table>`;
+}
+function exportCSV(){
+  const month = $("monthPicker").value || new Date().toISOString().slice(0,7);
+  const {expenses, perMember, total} = monthData(month);
+  if(!expenses.length) return toast(`No expenses in ${month} to export.`);
+  const q = v => `"${String(v).replace(/"/g,'""')}"`;
+  const lines = [
+    ["SplitKaro monthly summary", month].map(q).join(","),
+    ["Group", state.groupName||""].map(q).join(","), "",
+    ["Date","Title","Category","Paid by","Amount (INR)","Split type","Split between"].join(","),
+    ...expenses.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>
+      [e.date, q(e.title), e.category, q(nameOf(e.paidBy)), fmtExact(e.amountPaise),
+       e.splitType, q(Object.entries(e.splits).map(([id,v])=>`${nameOf(id)}: ${fmtExact(v)}`).join("; "))].join(",")),
+    "",
+    ["Member","Paid (INR)","Owed share (INR)","Net (INR)"].join(","),
+    ...state.members.map(m=>{ const d=perMember[m.id];
+      return [q(m.name), fmtExact(d.paid), fmtExact(d.owed), fmtExact(d.paid-d.owed)].join(","); }),
+    ["Total","","",fmtExact(total)].join(",")
+  ];
+  const blob = new Blob(["\ufeff"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `splitkaro-${month}.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast(`CSV exported for ${month} ⬇`);
+}
+
+/* ============ Actions ============ */
+$("addMemberBtn").onclick = ()=>{
+  const name = $("memberName").value.trim(), upi = $("memberUpi").value.trim();
+  if(!name) return toast("Enter a member name first.");
+  if(state.members.some(m=>m.name.toLowerCase()===name.toLowerCase())) return toast(`${name} is already in the group.`);
+  if(upi && !/^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(upi)) return toast("That UPI ID doesn't look valid (e.g. name@okaxis).");
+  state.members.push({id:uid(), name, upi});
+  $("memberName").value = ""; $("memberUpi").value = "";
+  toast(`${name} added 👥`); render();
+};
+$("memberName").addEventListener("keydown", e=>{ if(e.key==="Enter") $("addMemberBtn").click(); });
+$("groupName").addEventListener("input", e=>{ state.groupName = e.target.value; save();
+  $("groupTitle").textContent = state.groupName || "Group"; $("statGroup").textContent = state.groupName || "My group"; });
+
+$("splitSeg").addEventListener("click", e=>{
+  const btn = e.target.closest("button[data-mode]"); if(!btn) return;
+  splitMode = btn.dataset.mode;
+  document.querySelectorAll("#splitSeg button").forEach(b=> b.classList.toggle("on", b===btn));
+  renderParticipants();
+});
+$("expAmount").addEventListener("input", renderParticipants);
+
+$("addExpenseBtn").onclick = ()=>{
+  const title = $("expTitle").value.trim();
+  const amountPaise = rupeesToPaise($("expAmount").value);
+  const paidBy = $("expPaidBy").value;
+  const date = $("expDate").value || new Date().toISOString().slice(0,10);
+  if(state.members.length < 2) return toast("Add at least 2 members first.");
+  if(!title) return toast("Give the expense a title.");
+  if(amountPaise === null) return toast("Enter a valid amount like 1250 or 1250.50 (max 2 decimals).");
+  if(!paidBy) return toast("Choose who paid.");
+  const rows = [...document.querySelectorAll("#participants .part")]
+    .filter(r=> r.querySelector("input[type=checkbox]").checked);
+  if(!rows.length) return toast("Select at least one person to split between.");
+  let splits;
+  if(splitMode === "equal"){
+    splits = splitEqual(amountPaise, rows.map(r=>r.dataset.id));
+  }else{
+    const entries = rows.map(r=>({id:r.dataset.id,
+      shares: parseInt(r.querySelector(".share-input").value,10)}));
+    if(entries.some(e=> !Number.isInteger(e.shares) || e.shares < 1))
+      return toast("Shares must be whole numbers of 1 or more.");
+    splits = splitByShares(amountPaise, entries);
+  }
+  // Invariant: split must reconstruct the amount to the paisa.
+  console.assert(Object.values(splits).reduce((s,v)=>s+v,0) === amountPaise, "split sum mismatch");
+  state.expenses.unshift({id:uid(), title, amountPaise, paidBy, date,
+    category:$("expCategory").value, splitType:splitMode, splits});
+  $("expTitle").value = ""; $("expAmount").value = "";
+  toast(`🧾 ${title} — ${fmt(amountPaise)} added`);
+  render();
+};
+
+$("csvBtn").onclick = exportCSV;
+$("monthPicker").addEventListener("change", renderMonthly);
+$("demoBtn").onclick = ()=>{ if(confirm("Replace current data with the demo group?")){ state = seedDemo(); initDates(); render(); toast("Demo loaded 🎬"); } };
+$("clearBtn").onclick = ()=>{ if(confirm("Delete all members, expenses and settlements?")){
+  state = {groupName:"My Group", members:[], expenses:[], settlements:[]}; render(); toast("Cleared. Fresh start ✨"); } };
+
+function initDates(){
+  const now = new Date();
+  $("expDate").value = now.toISOString().slice(0,10);
+  $("monthPicker").value = now.toISOString().slice(0,7);
+}
+initDates();
+render();
+</script>
+</body>
+</html>
